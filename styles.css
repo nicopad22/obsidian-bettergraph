@@ -1,0 +1,128 @@
+/* Floating BetterGraph Overlay Bar inside Global Graph View */
+.bettergraph-overlay {
+	position: absolute;
+	top: 12px;
+	left: 12px;
+	z-index: 20;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	max-width: calc(100% - 72px);
+	padding: 5px 8px;
+	border-radius: var(--radius-m, 8px);
+	background-color: var(--background-primary);
+	border: 1px solid var(--background-modifier-border);
+	box-shadow: var(--shadow-s, 0 2px 8px rgba(0, 0, 0, 0.15));
+	backdrop-filter: blur(8px);
+}
+
+.bettergraph-overlay.is-collapsed {
+	padding: 3px 5px;
+}
+
+.bettergraph-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.bettergraph-divider {
+	width: 1px;
+	height: 18px;
+	background-color: var(--background-modifier-border);
+	margin: 0 2px;
+}
+
+.bettergraph-pill,
+.bettergraph-icon-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	height: 26px;
+	padding: 0 9px;
+	border-radius: var(--radius-s, 6px);
+	border: 1px solid transparent;
+	background-color: var(--background-secondary);
+	color: var(--text-normal);
+	font-size: var(--font-ui-smaller, 12px);
+	font-weight: 500;
+	line-height: 1;
+	cursor: pointer;
+	transition: background-color 120ms ease, border-color 120ms ease,
+		color 120ms ease;
+	box-shadow: none;
+}
+
+.bettergraph-icon-btn {
+	padding: 0 6px;
+}
+
+.bettergraph-pill:hover,
+.bettergraph-icon-btn:hover {
+	background-color: var(--background-modifier-hover);
+	border-color: var(--background-modifier-border);
+}
+
+.bettergraph-pill.is-active,
+.bettergraph-icon-btn.is-active {
+	background-color: var(--interactive-accent);
+	color: var(--text-on-accent);
+	border-color: transparent;
+}
+
+.bettergraph-pill.is-active:hover,
+.bettergraph-icon-btn.is-active:hover {
+	background-color: var(--interactive-accent-hover);
+}
+
+.bettergraph-pill.is-tinted {
+	border-color: var(--interactive-accent);
+}
+
+.bettergraph-icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.bettergraph-icon svg,
+.bettergraph-icon-btn svg {
+	width: 14px;
+	height: 14px;
+}
+
+.bettergraph-group-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	flex-shrink: 0;
+	border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* Silent link styling in Reading View & Live Preview */
+.bettergraph-silent-link-styled {
+	text-decoration-style: dotted !important;
+	text-underline-offset: 3px;
+	opacity: 0.88;
+}
+
+.bettergraph-silent-widget {
+	cursor: pointer;
+}
+
+/* Modals & Settings */
+.bettergraph-exclusions-list {
+	margin-top: 8px;
+}
+
+.bettergraph-empty-note {
+	color: var(--text-muted);
+	font-size: var(--font-ui-small, 13px);
+	margin: 8px 0;
+}
+
+.bettergraph-presets-header {
+	margin-top: 12px;
+}

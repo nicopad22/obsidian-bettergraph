@@ -1,0 +1,9 @@
+{
+  "id": "obsidian-bettergraph",
+  "name": "BetterGraph",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Cleaner Global Graph with graph-only folder exclusions, silent links, one-click presets, and group focus mode.",
+  "author": "BetterGraph Contributors",
+  "isDesktopOnly": false
+}

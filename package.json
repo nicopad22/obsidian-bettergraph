@@ -1,0 +1,30 @@
+{
+  "name": "obsidian-bettergraph",
+  "version": "0.1.0",
+  "description": "Cleaner Global Graph with graph-only folder exclusions, silent links, one-click presets, and group focus mode.",
+  "main": "main.js",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "tsc -noEmit -skipLibCheck && node esbuild.config.mjs production",
+    "test": "vitest run",
+    "typecheck": "tsc -noEmit -skipLibCheck"
+  },
+  "keywords": [
+    "obsidian",
+    "plugin",
+    "graph"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "monkey-around": "^3.0.0"
+  },
+  "devDependencies": {
+    "@codemirror/state": "^6.4.1",
+    "@codemirror/view": "^6.26.3",
+    "@types/node": "^22.0.0",
+    "esbuild": "^0.24.0",
+    "obsidian": "^1.5.12",
+    "typescript": "^5.5.0",
+    "vitest": "^2.1.0"
+  }
+}
