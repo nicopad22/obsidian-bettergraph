@@ -39,6 +39,12 @@ export interface GraphPreset {
 	nativeOptions: GraphOptions;
 	excludedFolders: FolderExclusionRule[];
 	hideSilentLinks: boolean;
+	/**
+	 * Folders whose notes form their own physics cluster: no link attraction
+	 * to anything outside the folder, plus a cluster-level repulsion that keeps
+	 * them apart from every other cluster. Each folder is its own cluster.
+	 */
+	isolatedFolders: string[];
 }
 
 export interface BetterGraphSettings {
@@ -47,6 +53,10 @@ export interface BetterGraphSettings {
 	showOverlayBar: boolean;
 	overlayCollapsed: boolean;
 	defaultExclusionMode: FolderExclusionMode;
+	/** Empty space (graph units) kept between isolated clusters. */
+	isolationSpacing: number;
+	/** Keep drawing links that cross isolated clusters (they never pull). */
+	showIsolatedCrossLinks: boolean;
 	activePresetId: string | null;
 	presets: GraphPreset[];
 }
@@ -74,6 +84,8 @@ export const DEFAULT_SETTINGS: BetterGraphSettings = {
 	showOverlayBar: true,
 	overlayCollapsed: false,
 	defaultExclusionMode: "connections-only",
+	isolationSpacing: 200,
+	showIsolatedCrossLinks: false,
 	activePresetId: null,
 	presets: [],
 };

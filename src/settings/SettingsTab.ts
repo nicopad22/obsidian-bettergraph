@@ -2,6 +2,7 @@ import { App, Notice, PluginSettingTab, Setting } from "obsidian";
 import { BetterGraphSettings, FolderExclusionMode } from "../types";
 import {
 	ExcludedFoldersModal,
+	IsolatedFoldersModal,
 	RenamePresetModal,
 	SavePresetModal,
 } from "../graph/Modals";
@@ -97,6 +98,40 @@ export class BetterGraphSettingTab extends PluginSettingTab {
 				});
 			});
 
+		// --- Isolated clusters ---
+		containerEl.createEl("h3", { text: "Isolated Folders" });
+
+		new Setting(containerEl)
+			.setName("Cluster spacing")
+			.setDesc(
+				"Empty space kept between isolated folder clusters (and the rest of the graph). Folders to isolate are chosen per preset.",
+			)
+			.addSlider((slider) => {
+				slider
+					.setLimits(0, 1500, 25)
+					.setValue(settings.isolationSpacing)
+					.setDynamicTooltip()
+					.onChange(async (val) => {
+						settings.isolationSpacing = val;
+						await this.saveSettings();
+						this.plugin.refreshGlobalGraphs();
+					});
+			});
+
+		new Setting(containerEl)
+			.setName("Show links between isolated clusters")
+			.setDesc(
+				"Keep drawing links that cross cluster boundaries. They never pull clusters together either way.",
+			)
+			.addToggle((toggle) => {
+				toggle.setValue(settings.showIsolatedCrossLinks);
+				toggle.onChange(async (val) => {
+					settings.showIsolatedCrossLinks = val;
+					await this.saveSettings();
+					this.plugin.refreshGlobalGraphs();
+				});
+			});
+
 		// --- Presets ---
 		const presetsHeader = new Setting(containerEl)
 			.setName("Global Graph Presets")
@@ -133,12 +168,13 @@ export class BetterGraphSettingTab extends PluginSettingTab {
 		for (const preset of presets) {
 			const isActive = preset.id === activeId;
 			const exclCount = preset.excludedFolders.length;
+			const isoCount = preset.isolatedFolders.length;
 			const groupCount = preset.nativeOptions.colorGroups?.length ?? 0;
 
 			const row = new Setting(containerEl)
 				.setName(isActive ? `${preset.name} (Active)` : preset.name)
 				.setDesc(
-					`${exclCount} excluded folder(s) · ${groupCount} color group(s) · Silent links ${preset.hideSilentLinks ? "hidden" : "shown"}`,
+					`${exclCount} excluded folder(s) · ${isoCount} isolated folder(s) · ${groupCount} color group(s) · Silent links ${preset.hideSilentLinks ? "hidden" : "shown"}`,
 				);
 
 			if (!isActive) {
@@ -160,6 +196,21 @@ export class BetterGraphSettingTab extends PluginSettingTab {
 							preset,
 							this.presetManager,
 							settings.defaultExclusionMode,
+						);
+						modal.onClose = () => this.display();
+						modal.open();
+					}),
+			);
+
+			row.addExtraButton((btn) =>
+				btn
+					.setIcon("ungroup")
+					.setTooltip("Edit isolated folders")
+					.onClick(() => {
+						const modal = new IsolatedFoldersModal(
+							this.app,
+							preset,
+							this.presetManager,
 						);
 						modal.onClose = () => this.display();
 						modal.open();

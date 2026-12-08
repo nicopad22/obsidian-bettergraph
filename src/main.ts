@@ -1,10 +1,20 @@
 import { Editor, MarkdownView, Notice, Plugin, TFile, WorkspaceLeaf } from "obsidian";
 import { FocusController } from "./graph/FocusController";
-import { applyGraphFilters } from "./graph/FilterPipeline";
+import {
+	applyGraphFilters,
+	resolveIsolationGroup,
+} from "./graph/FilterPipeline";
 import { GraphAdapter } from "./graph/GraphAdapter";
+import {
+	IsolationBridge,
+	IsolationConfig,
+	SimRenderer,
+	optionsToForces,
+} from "./graph/IsolationForce";
 import { resolveGroupIndex } from "./graph/GroupMatcher";
 import {
 	ExcludedFoldersModal,
+	IsolatedFoldersModal,
 	PresetPickerModal,
 	SavePresetModal,
 } from "./graph/Modals";
@@ -29,6 +39,7 @@ export default class BetterGraphPlugin extends Plugin {
 	private bgSettings: BetterGraphSettings = { ...DEFAULT_SETTINGS };
 	private silentLinkIndex!: SilentLinkIndex;
 	private graphAdapter!: GraphAdapter;
+	private isolationBridge = new IsolationBridge();
 	private focusController!: FocusController;
 	private presetManager!: PresetManager;
 	private overlayBar!: OverlayBarManager;
@@ -103,6 +114,7 @@ export default class BetterGraphPlugin extends Plugin {
 			this.metadataDebounceTimer = null;
 		}
 		this.overlayBar.unmountAll();
+		this.isolationBridge.unload();
 		this.graphAdapter.unloadAll();
 	}
 
@@ -121,6 +133,11 @@ export default class BetterGraphPlugin extends Plugin {
 							typeof p.hideSilentLinks === "boolean"
 								? p.hideSilentLinks
 								: true,
+						isolatedFolders: Array.isArray(p.isolatedFolders)
+							? p.isolatedFolders.filter(
+									(f): f is string => typeof f === "string",
+								)
+							: [],
 					}))
 				: [],
 		};
@@ -132,6 +149,10 @@ export default class BetterGraphPlugin extends Plugin {
 
 	syncOverlayBars(): void {
 		this.overlayBar.syncAllLeaves();
+	}
+
+	refreshGlobalGraphs(): void {
+		this.graphAdapter.refreshAllGlobalGraphs();
 	}
 
 	handleSilentLinkSettingsChanged(): void {
@@ -255,6 +276,25 @@ export default class BetterGraphPlugin extends Plugin {
 					active,
 					this.presetManager,
 					this.bgSettings.defaultExclusionMode,
+				).open();
+			},
+		});
+
+		this.addCommand({
+			id: "manage-isolated-folders",
+			name: "Manage isolated folders for active preset",
+			callback: () => {
+				const active = this.presetManager.getActivePreset();
+				if (!active) {
+					new Notice(
+						"No active preset yet. Open Global Graph View first.",
+					);
+					return;
+				}
+				new IsolatedFoldersModal(
+					this.app,
+					active,
+					this.presetManager,
 				).open();
 			},
 		});
@@ -476,12 +516,65 @@ export default class BetterGraphPlugin extends Plugin {
 			return idx;
 		};
 
-		return applyGraphFilters(rawData, {
+		const isolatedFolders = activePreset?.isolatedFolders ?? [];
+		const filtered = applyGraphFilters(rawData, {
 			excludedFolders: activePreset?.excludedFolders ?? [],
 			hideSilentLinks: activePreset?.hideSilentLinks ?? true,
 			silentEdges: this.silentLinkIndex.getSilentEdges(),
 			focusFilter,
 			resolveNodeGroupIndex,
+			isolatedFolders,
+			keepIsolatedCrossLinks: this.bgSettings.showIsolatedCrossLinks,
 		});
+
+		this.syncIsolation(leaf, filtered, isolatedFolders);
+		return filtered;
+	}
+
+	/**
+	 * Tells the leaf's simulation which nodes belong to which isolated cluster.
+	 * The custom simulation worker is only brought in once a preset actually
+	 * isolates something; until then Obsidian's native worker is untouched.
+	 */
+	private syncIsolation(
+		leaf: WorkspaceLeaf,
+		data: RawGraphData,
+		isolatedFolders: string[],
+	): void {
+		const renderer = this.graphAdapter.getRenderer(leaf) as
+			| SimRenderer
+			| null;
+		if (!renderer) {
+			return;
+		}
+
+		let config: IsolationConfig | null = null;
+		if (isolatedFolders.length > 0) {
+			const groups: Record<string, number> = {};
+			for (const nodeId of Object.keys(data.nodes)) {
+				const g = resolveIsolationGroup(nodeId, isolatedFolders);
+				if (g > 0) {
+					groups[nodeId] = g;
+				}
+			}
+			const spacing = Math.max(0, this.bgSettings.isolationSpacing);
+			config = {
+				groups,
+				groupCount: isolatedFolders.length,
+				spacing,
+				key: JSON.stringify([isolatedFolders, spacing]),
+			};
+		}
+
+		this.isolationBridge.configure(renderer, config);
+		if (config) {
+			this.isolationBridge.attach(renderer, () =>
+				optionsToForces(
+					this.graphAdapter.captureOptions(leaf) ??
+						this.presetManager.getActivePreset()?.nativeOptions ??
+						DEFAULT_GRAPH_OPTIONS,
+				),
+			);
+		}
 	}
 }

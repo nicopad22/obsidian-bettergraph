@@ -85,6 +85,7 @@ export class PresetManager {
 			),
 			excludedFolders: [],
 			hideSilentLinks: true,
+			isolatedFolders: [],
 		};
 		settings.presets.push(preset);
 		settings.activePresetId = preset.id;
@@ -150,6 +151,10 @@ export class PresetManager {
 			nativeOptions: captured,
 			excludedFolders,
 			hideSilentLinks: active ? active.hideSilentLinks : true,
+			isolatedFolders:
+				copyExclusionsFromActive && active
+					? [...active.isolatedFolders]
+					: [],
 		};
 
 		settings.presets.push(preset);
@@ -202,6 +207,7 @@ export class PresetManager {
 			nativeOptions: cloneGraphOptions(source.nativeOptions),
 			excludedFolders: source.excludedFolders.map((r) => ({ ...r })),
 			hideSilentLinks: source.hideSilentLinks,
+			isolatedFolders: [...source.isolatedFolders],
 		};
 		settings.presets.push(copy);
 		await this.saveSettings();
@@ -250,6 +256,34 @@ export class PresetManager {
 			cleaned.push({ path: norm, mode: r.mode });
 		}
 		preset.excludedFolders = cleaned;
+		await this.saveSettings();
+		if (settings.activePresetId === presetId) {
+			this.adapter.refreshAllGlobalGraphs();
+		}
+		this.emitChange();
+		return true;
+	}
+
+	async updatePresetIsolatedFolders(
+		presetId: string,
+		folders: string[],
+	): Promise<boolean> {
+		const settings = this.getSettings();
+		const preset = settings.presets.find((p) => p.id === presetId);
+		if (!preset) {
+			return false;
+		}
+		const seen = new Set<string>();
+		const cleaned: string[] = [];
+		for (const folder of folders) {
+			const norm = normalizeFolderPath(folder);
+			if (!norm || seen.has(norm)) {
+				continue;
+			}
+			seen.add(norm);
+			cleaned.push(norm);
+		}
+		preset.isolatedFolders = cleaned;
 		await this.saveSettings();
 		if (settings.activePresetId === presetId) {
 			this.adapter.refreshAllGlobalGraphs();

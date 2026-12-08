@@ -25,6 +25,12 @@ An Obsidian plugin for a cleaner, calmer **Global Graph View**.
    - Includes a **Pin** button to lock the currently focused group while you browse notes in other groups.
    - If the active note does not match any color group, BetterGraph automatically falls back to showing the full graph.
 
+5. **Isolated Folders (separate clusters)**
+   - Per preset, pick folders to **Isolate** (overlay bar button, preset row in settings, or the command *Manage isolated folders for active preset*). Each isolated folder becomes its own cluster; every non-isolated note stays in one shared, normally-behaving cluster.
+   - Links that cross a cluster boundary pull nothing. By default they're also hidden, so you get separate graphs; turn on *Show links between isolated clusters* to keep drawing them anyway.
+   - A cluster-level repulsion keeps clusters apart. It only kicks in when two cluster outlines (plus *Cluster spacing*) overlap, and it moves whole clusters without changing their shape. The native forces still decide the layout inside each cluster, and the center force keeps the clusters together on screen.
+   - Colors, exclusions, silent links, and Focus Mode keep working as before. To add the extra force, BetterGraph runs Obsidian's own graph simulation (`sim.js`) inside a small wrapper worker. It only does this once a preset isolates something, and when the plugin unloads it switches back to a native worker.
+
 ## Development & Building
 
 ```bash

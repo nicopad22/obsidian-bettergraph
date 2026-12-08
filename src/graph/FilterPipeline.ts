@@ -17,6 +17,10 @@ export interface FilterContext {
 	silentEdges: Map<string, Set<string>>;
 	focusFilter: FocusFilterConfig;
 	resolveNodeGroupIndex: (nodeId: string, node: RawGraphNode) => number;
+	/** Folders that each form an isolated physics cluster. */
+	isolatedFolders?: string[];
+	/** When false, links crossing isolated clusters are removed from the graph. */
+	keepIsolatedCrossLinks?: boolean;
 }
 
 export function normalizeFolderPath(folderPath: string): string {
@@ -30,6 +34,27 @@ export function isPathInFolder(nodePath: string, folderPath: string): boolean {
 	}
 	const normNode = nodePath.replace(/\\/g, "/").replace(/^\/+/, "");
 	return normNode === normFolder || normNode.startsWith(`${normFolder}/`);
+}
+
+/**
+ * Returns the isolation cluster of a node: `i + 1` for the most specific
+ * (longest) folder in `isolatedFolders` containing it, or 0 for the shared
+ * "everything else" cluster.
+ */
+export function resolveIsolationGroup(
+	nodeId: string,
+	isolatedFolders: readonly string[],
+): number {
+	let best = 0;
+	let bestLen = -1;
+	for (let i = 0; i < isolatedFolders.length; i++) {
+		const folder = normalizeFolderPath(isolatedFolders[i]);
+		if (folder.length > bestLen && isPathInFolder(nodeId, folder)) {
+			best = i + 1;
+			bestLen = folder.length;
+		}
+	}
+	return best;
 }
 
 function colorsEqual(
@@ -71,7 +96,21 @@ export function applyGraphFilters(
 		}
 	}
 
-	// Step 1 & 2: Clone surviving nodes, applying folder exclusions & silent links
+	const isolatedFolders = ctx.isolatedFolders ?? [];
+	const stripCrossLinks =
+		isolatedFolders.length > 0 && !ctx.keepIsolatedCrossLinks;
+	const isolationGroupCache = new Map<string, number>();
+	const isolationGroupOf = (nodeId: string): number => {
+		let g = isolationGroupCache.get(nodeId);
+		if (g === undefined) {
+			g = resolveIsolationGroup(nodeId, isolatedFolders);
+			isolationGroupCache.set(nodeId, g);
+		}
+		return g;
+	};
+
+	// Step 1 & 2: Clone surviving nodes, applying folder exclusions, silent links
+	// and isolated-cluster boundaries
 	const intermediateNodes: Record<string, RawGraphNode> = {};
 
 	for (const [sourceId, sourceNode] of Object.entries(inputNodes)) {
@@ -97,6 +136,12 @@ export function applyGraphFilters(
 					continue;
 				}
 				if (silentTargets && silentTargets.has(targetId)) {
+					continue;
+				}
+				if (
+					stripCrossLinks &&
+					isolationGroupOf(sourceId) !== isolationGroupOf(targetId)
+				) {
 					continue;
 				}
 				// Also prune dangling links to non-existent nodes

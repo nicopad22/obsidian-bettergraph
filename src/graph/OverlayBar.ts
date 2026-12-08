@@ -4,6 +4,7 @@ import { FocusController } from "./FocusController";
 import { GraphAdapter } from "./GraphAdapter";
 import {
 	ExcludedFoldersModal,
+	IsolatedFoldersModal,
 	RenamePresetModal,
 	SavePresetModal,
 } from "./Modals";
@@ -177,6 +178,30 @@ export class OverlayBarManager {
 					activePreset,
 					this.presetManager,
 					settings.defaultExclusionMode,
+				).open();
+			});
+		
+			const isoCount = activePreset.isolatedFolders.length;
+			const isoBtn = bar.createEl("button", {
+				cls:
+					isoCount > 0
+						? "bettergraph-pill is-tinted"
+						: "bettergraph-pill",
+				attr: {
+					"aria-label":
+						"Isolate folders into their own clusters for this preset",
+				},
+			});
+			const isoIconEl = isoBtn.createSpan({ cls: "bettergraph-icon" });
+			setIcon(isoIconEl, "ungroup");
+			isoBtn.createSpan({
+				text: isoCount > 0 ? `Isolated (${isoCount})` : "Isolate",
+			});
+			isoBtn.addEventListener("click", () => {
+				new IsolatedFoldersModal(
+					this.app,
+					activePreset,
+					this.presetManager,
 				).open();
 			});
 		}

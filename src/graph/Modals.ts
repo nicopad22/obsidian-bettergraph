@@ -310,6 +310,121 @@ export class ExcludedFoldersModal extends Modal {
 	}
 }
 
+export class IsolatedFoldersModal extends Modal {
+	private newFolderPath = "";
+	private folders: string[];
+
+	constructor(
+		app: App,
+		private readonly preset: GraphPreset,
+		private readonly presetManager: PresetManager,
+	) {
+		super(app);
+		this.folders = [...preset.isolatedFolders];
+	}
+
+	onOpen(): void {
+		this.render();
+	}
+
+	private render(): void {
+		const { contentEl } = this;
+		contentEl.empty();
+		contentEl.addClass("bettergraph-exclusions-modal");
+
+		contentEl.createEl("h3", {
+			text: `Isolated Folders — ${this.preset.name}`,
+		});
+		contentEl.createEl("p", {
+			cls: "setting-item-description",
+			text: "Each isolated folder becomes its own cluster: its notes keep their colors and links inside the folder, but feel no attraction to anything outside it and are pushed apart from every other cluster. Everything not isolated stays together as one normal cluster.",
+		});
+
+		let pathInputEl: HTMLInputElement | null = null;
+		const addSetting = new Setting(contentEl)
+			.setName("Isolate folder")
+			.setDesc("Subfolders belong to the folder unless they are isolated themselves.");
+
+		addSetting.addText((text) => {
+			pathInputEl = text.inputEl;
+			text.setPlaceholder("Folder path (e.g. personal/AI-Brain)");
+			text.setValue(this.newFolderPath);
+			text.onChange((val) => {
+				this.newFolderPath = val;
+			});
+			new FolderSuggest(this.app, text.inputEl, (picked) => {
+				this.newFolderPath = picked;
+			});
+			text.inputEl.addEventListener("keydown", (e) => {
+				if (e.key === "Enter") {
+					e.preventDefault();
+					void this.addFolder();
+				}
+			});
+		});
+
+		addSetting.addButton((btn) =>
+			btn
+				.setButtonText("Add")
+				.setCta()
+				.onClick(() => {
+					void this.addFolder();
+					pathInputEl?.focus();
+				}),
+		);
+
+		const listEl = contentEl.createDiv({
+			cls: "bettergraph-exclusions-list",
+		});
+
+		if (this.folders.length === 0) {
+			listEl.createEl("p", {
+				cls: "bettergraph-empty-note",
+				text: "No isolated folders configured for this preset.",
+			});
+			return;
+		}
+
+		for (let i = 0; i < this.folders.length; i++) {
+			new Setting(listEl).setName(this.folders[i]).addExtraButton((btn) =>
+				btn
+					.setIcon("trash")
+					.setTooltip("Stop isolating this folder")
+					.onClick(async () => {
+						this.folders.splice(i, 1);
+						await this.persist();
+						this.render();
+					}),
+			);
+		}
+	}
+
+	private async addFolder(): Promise<void> {
+		const norm = normalizeFolderPath(this.newFolderPath);
+		if (!norm) {
+			new Notice("Enter a valid folder path.");
+			return;
+		}
+		if (!this.folders.includes(norm)) {
+			this.folders.push(norm);
+		}
+		this.newFolderPath = "";
+		await this.persist();
+		this.render();
+	}
+
+	private async persist(): Promise<void> {
+		await this.presetManager.updatePresetIsolatedFolders(
+			this.preset.id,
+			this.folders,
+		);
+	}
+
+	onClose(): void {
+		this.contentEl.empty();
+	}
+}
+
 export class PresetPickerModal extends FuzzySuggestModal<GraphPreset> {
 	constructor(
 		app: App,

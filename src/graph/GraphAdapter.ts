@@ -113,6 +113,11 @@ export class GraphAdapter {
 		}
 	}
 
+	/** The view's internal graph renderer (owns the simulation worker). */
+	getRenderer(leaf: WorkspaceLeaf): InternalGraphRenderer | null {
+		return this.getInternalView(leaf)?.renderer ?? null;
+	}
+
 	triggerRender(leaf: WorkspaceLeaf): boolean {
 		const view = this.getInternalView(leaf);
 		const engine = view?.dataEngine;
